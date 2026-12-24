@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>체스 아카데미 매니저</title>
+<meta name="claude:search" content="체스 아카데미를 운영하는 육성 시뮬레이션 게임. 선수를 영입해 훈련시키고 대회에 내보내며 명성을 쌓는다. 카드형 화면의 매니지먼트 게임.">
+<style>
+:root{box-sizing:border-box;--bg:#f3f5f8;--panel:#fff;--ink:#202938;--muted:#6b768a;--line:#e1e6ee;--accent:#315f9d;--soft:#eaf1fb;--green:#23845b;--red:#b84b4b;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141a23;--panel:#1d2531;--ink:#e6ebf3;--muted:#9aa6b9;--line:#323d4e;--soft:#263650}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141a23;--panel:#1d2531;--ink:#e6ebf3;--muted:#9aa6b9;--line:#323d4e;--soft:#263650}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans KR",sans-serif}
+header{background:#1f2c3d;color:#fff;padding:14px 18px}h1{font-size:19px;margin:0}h2{font-size:16px;margin:0 0 10px}
+main{max-width:720px;margin:auto;padding:12px 12px 40px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.stats .box{padding:8px;margin:0;font-size:11px;color:var(--muted)}.stats b{display:block;font-size:15px;color:var(--ink)}
+button{border:0;border-radius:8px;padding:9px 11px;background:var(--accent);color:#fff;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}.s{background:var(--soft);color:var(--ink)}.g{background:var(--green)}.r{background:var(--red)}
+nav,.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}nav button{flex:1;padding:9px 2px}
+.sub{font-size:12px;color:var(--muted);margin:4px 0;line-height:1.6}
+.sel{border-color:var(--accent);border-width:2px}.head{cursor:pointer;width:100%;background:none;color:inherit;text-align:left;padding:0;font-weight:400}
+.bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin:2px 0 7px}.bar i{display:block;height:100%;background:var(--accent)}
+#event{border:2px solid var(--green)}#toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));background:#1f2c3d;color:#fff;padding:12px;border-radius:9px;font-size:13px;text-align:center}
+.hero{background:linear-gradient(135deg,#1f2c3d,#315f9d);color:#fff;border-radius:14px;padding:18px;margin:4px 0 10px;position:relative;overflow:hidden}.hero:after{content:'♛';position:absolute;right:6px;top:-18px;font-size:120px;opacity:.14}.hero .sub{color:#d5e0f0}.big{font-size:44px;font-weight:800}.big small{font-size:16px;font-weight:400}
+.rk{display:flex;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--line);font-size:14px}.rk>b{width:20px}.rk span{flex:1}.rk small{display:block;color:var(--muted);font-size:11px}.rk em{font-style:normal;font-weight:700}.me{background:var(--soft);border-radius:8px}
+.ach{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ach div{border:1px solid var(--line);border-radius:9px;padding:8px 4px;text-align:center;font-size:12px;opacity:.45}.ach div.on{opacity:1;background:var(--soft);border-color:var(--accent)}.ach i{display:block;font-size:24px;font-style:normal}.ach small{display:block;font-size:10px;color:var(--muted)}
+.work header{background:#23594a}h1 button{margin-right:10px;background:#ffffff30}
+.scroll{max-height:240px;overflow-y:auto}
+[hidden]{display:none!important}
+
+.replay-board{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,360px);margin:12px auto;border:3px solid #526174;border-radius:5px;overflow:hidden;aspect-ratio:1}
+.sq{display:flex;align-items:center;justify-content:center;aspect-ratio:1;font-size:clamp(18px,6vw,32px);line-height:1}.piece{font-family:"Segoe UI Symbol","Noto Sans Symbols 2",serif;font-size:1.05em;line-height:1}.piece.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 1px #000}.piece.b{color:#1b1f27;text-shadow:0 0 1px #fff}
+.board-wrap{display:flex;gap:8px;width:min(100%,410px);margin:12px auto}.board-wrap .replay-board{margin:0;flex:1;min-width:0;width:auto;align-self:flex-start;grid-template-rows:repeat(8,1fr)}.eval{width:36px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:700}.evalbar{flex:1;width:16px;display:flex;flex-direction:column-reverse;background:#333840;border:1px solid #788;border-radius:4px;overflow:hidden}.evalbar i{background:#f5f5f5}
+.sq.l{background:#eee3cf}.sq.d{background:#78936f}.sq.last{box-shadow:inset 0 0 0 4px #e9bf4e}
+.replay-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.replay-modal{position:fixed;inset:0;background:#0009;z-index:30;display:flex;align-items:center;justify-content:center;padding:12px}
+.replay-panel{background:var(--panel);color:var(--ink);width:min(100%,520px);max-height:92vh;overflow:auto;border-radius:16px;padding:16px;box-shadow:0 12px 40px #0005}
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1></header>
+<main>
+<div class="stats" id="stats"></div>
+<div class="row"><button class="g" style="flex:1" id="next" onclick="advance()">다음 주로 진행</button></div>
+<div class="box" id="event" hidden></div>
+<nav id="nav"></nav>
+<div id="page"></div>
+<div id="toast" role="status" hidden></div>
+</main>
+<script type="importmap">{"imports":{"onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.mjs"}}</script>
+<script>
+const KEY='chessAcademySave',$=i=>document.getElementById(i);
+const NAMES='김도윤 박서준 이하준 정민재 최유진 한지호 윤시우 강민준 오지안 임태윤 배준혁 송하린 서예준 문지우 신아린 조현우'.split(' ');
+const PERS={'성실함':'훈련 효과 +20%','승부욕 강함':'대회에서 강해짐','침착함':'지쳐도 덜 흔들림','자유분방함':'훈련 효과가 들쭉날쭉','분석적':'계산 훈련 +40%'};
+const SKILL={analysis:['선수 분석','높을수록 잠재력 오차가 줄어듦'],condition:['체력 관리','휴식 회복량 증가'],teaching:['지도 능력','훈련 효과 증가'],chess:['체스 지식','전술 훈련·대회 실력 증가'],management:['경영 능력','임대료 같은 지출 감소'],recruiting:['선수 발굴','좋은 후보 등장, 계약금 감소']};
+const CUPS=[['동네 클럽전',5,0,800,1200,4,15,40,1],['지역 대회',20,0,900,1400,5,25,150,3],['블리츠 챌린지',30,1100,1100,1600,7,30,250,4,'cal'],['전술 마스터즈',50,1200,1200,1700,5,28,350,5,'tac'],['전국 대회',80,1350,1350,1850,7,40,600,8],['아시아 오픈',150,1600,1600,2200,7,45,1200,12],['국제 대회',300,1850,1850,2500,9,55,2500,20]].map(([n,fee,min,lo,hi,r,hp,prize,up,s])=>({n,fee:fee*1e4,min,lo,hi,r,hp,prize:prize*1e4,up,s}));
+const POOL=['골목 체스 모임전,도서관 주말 리그,카페 나이트컵,동네왕 결정전','한강 오픈,남산컵,무등 오픈,해운대컵','번개 블리츠컵,3분 승부전,스피드 킹 매치,초읽기 배틀','퀸 희생 챌린지,포크 마스터컵,나이트의 검,체크메이트 아레나','태극배 선수권,백두컵,한라배 선수권,왕좌전','아시아 드래곤 오픈,동아시아 챔피언스컵,실크로드 오픈,태평양 마스터즈','그랜드 크라운 클래식,월드 킹스 초청전,로열 갬빗 마스터즈,레전드 서밋'].map(x=>x.split(','));
+const newNames=()=>POOL.map((a,i)=>pick(a.filter(n=>n!==S.cupNames?.[i])));
+const bonus=(p,c)=>S.owner.chess+(p.personality==='승부욕 강함'?60:0)+(c.s?(p[c.s]-35)*3:0),strength=(p,b=0)=>p.rating+(p.tac+p.cal-60)*2+(p.condition-70)*(p.personality==='침착함'?1.5:3)+b,cost=(p,c)=>Math.max(5,Math.round(c.hp-p.sta/8));
+const TABS={dash:'홈',home:'선수단',cup:'대회',recruit:'영입',owner:'구단주',log:'기록'};
+let S,tab='dash',armed='',timer;
+const RIVALS=[['서울 나이트 클럽',1150,'전통의 최강자'],['부산 룩 아카데미',850,'단단한 수비'],['인천 퀸즈 갬빗',640,'공격적인 오프닝'],['대구 비숍 하우스',480,'전술 특화'],['대전 캐슬 체스',340,'계산 훈련 명가'],['광주 폰 스쿨',230,'유소년 육성'],['제주 엔드게임',140,'끝내기 장인']];
+const has=n=>S.roster.some(p=>p.titles.includes(n)),best=()=>Math.max(0,...S.roster.map(p=>p.rating));
+const ACH=[['🤝','첫 제자','선수 1명 영입',500000,()=>S.roster.length>=1],['🏠','풀 하우스','선수 5명',2000000,()=>S.roster.length>=5],['⚔️','첫 승리','선수의 첫 승',500000,()=>S.roster.some(p=>p.wins)],['🏆','첫 우승','대회 우승',1000000,()=>S.roster.some(p=>p.titles.length)],['🇰🇷','전국 제패','전국 대회 우승',3000000,()=>has('전국 대회')],['🌍','세계 정상','국제 대회 우승',10000000,()=>has('국제 대회')],['🌱','에이스','레이팅 1600',1000000,()=>best()>=1600],['👑','마스터','레이팅 2200',5000000,()=>best()>=2200],['⭐','명문','명성 50',2000000,()=>S.rep>=50],['💰','자산가','자금 1억',3000000,()=>S.money>=100000000],['🥉','TOP 3','랭킹 3위 이내',5000000,()=>myRank()<=3],['🥇','1위','랭킹 1위',20000000,()=>myRank()===1],['📅','1주년','시즌 2 진입',1000000,()=>S.season>=2]];
+const power=()=>Math.round(S.rep*8+S.roster.map(p=>p.rating).sort((a,b)=>b-a).slice(0,3).reduce((a,r)=>a+r/10,0)+S.roster.reduce((a,p)=>a+p.titles.length*40,0));
+const ladder=()=>[...S.rivals,{n:'우리 아카데미',d:'나의 아카데미',pw:power(),me:1}].sort((a,b)=>b.pw-a.pw),myRank=()=>ladder().findIndex(a=>a.me)+1;
+const row=(a,i)=>`<div class="rk ${a.me?'me':''}"><b>${i+1}</b><span>${a.n}<small>${a.d}</small></span><em>${a.pw}</em></div>`;
+function check(){ACH.forEach(a=>{if(!S.ach[a[1]]&&a[4]()){S.ach[a[1]]=1;S.money+=a[3];const t=`업적 달성: ${a[1]} (+${man(a[3])} 원)`;log(t);toast(t)}})}
+function dash(){const L=ladder(),r=myRank(),pw=power(),up=L[r-2],ace=[...S.roster].sort((a,b)=>b.rating-a.rating)[0],move=S.prevRank?S.prevRank-r:0;
+return `<div class="hero"><div class="sub">아카데미 파워랭킹</div><div class="big">${r}위<small> / ${L.length} ${move>0?'▲'+move:move<0?'▼'+-move:''}</small></div><div class="sub">파워 ${pw}. ${up?`${up.n} 추월까지 ${up.pw-pw+1}점`:'정상을 지키는 중'}</div><div class="bar"><i style="width:${up?Math.min(100,pw/up.pw*100):100}%;background:#ffd36b"></i></div><div class="sub">간판 선수: ${ace?`${ace.name} ${ace.rating}점`:'아직 없음'}</div></div>
+<div class="row">${btn(S.event?'새 이벤트 확인하기':'선수단 관리하러 가기',"go('home')",'g')}</div>
+<div class="box"><h2>파워랭킹</h2><div class="scroll">${L.map(row).join('')}</div><div class="sub" style="font-size:11px;opacity:.8">파워 = 명성×8 + 상위 3명 레이팅÷10 + 우승 1회당 40. 라이벌은 매주 조금씩 변동.</div></div>
+<div class="box"><h2>업적 ${ACH.filter(a=>S.ach[a[1]]).length}/${ACH.length}</h2><div class="ach">${ACH.map(a=>`<div class="${S.ach[a[1]]?'on':''}"><i>${a[0]}</i>${a[1]}<small>${a[2]}<br>+${man(a[3])}</small></div>`).join('')}</div></div>
+${ledger()}
+<div class="box"><h2>체스 뉴스</h2><div class="scroll">${S.world.map(n=>`<div class="rk"><span>${n}</span></div>`).join('')}</div></div>`}
+const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a,pick=a=>a[rand(0,a.length-1)],won=n=>'₩'+Math.round(n).toLocaleString('ko-KR'),man=n=>Math.round(n/10000).toLocaleString('ko-KR')+'만';
+const maxAp=()=>1;
+const income=()=>500000+S.rep*20000,costs=()=>{const n=S.roster.length,f=a=>Math.round(a*(1-S.owner.management/200));return [['선수 주급',S.roster.reduce((a,p)=>a+p.salary,0)],['임대료',f(600000)],['관리비·공과금',f(200000)],['훈련비·교재',f(80000*n)],['식비·간식',f(60000*n)]]},upkeep=()=>costs().reduce((a,c)=>a+c[1],0);
+const signFee=()=>Math.round(250000*(1-S.owner.recruiting/200));
+const PROFILE={
+ towns:['서울','부산','대전','대구','인천','광주','수원','전주','춘천','제주'],
+ family:['가족과 함께 동네 클럽에서 체스를 시작했다.','형제자매와 두던 체스가 진지한 취미가 됐다.','부모님의 권유로 처음 체스 교실에 다녔다.','학교 동아리에서 체스를 접하고 흥미를 느꼈다.','도서관 체스 모임에서 실력을 키웠다.'],
+ backgrounds:['지역 유소년 대회에서 두각을 나타냈다.','온라인 래피드 대국을 꾸준히 두며 성장했다.','전술 퍼즐을 풀며 계산력을 다져 왔다.','학교 체스 동아리의 주장을 맡았었다.','여러 오프닝을 직접 연구하는 것을 좋아한다.'],
+ goals:['전국 유소년 대회 우승','레이팅 2000 달성','아시아 대회 본선 진출','자신만의 오프닝 레퍼토리 완성','아카데미의 에이스가 되기'],
+ hobbies:['기보 수집','퍼즐 풀이','축구','독서','음악 감상','산책'],
+ openings:['이탈리안 게임','시칠리안 디펜스','퀸즈 갬빗','카로칸 디펜스','런던 시스템','루이 로페스']
+};
+function extend(p){
+ p.tac??=rand(20,50);p.cal??=rand(20,50);p.sta??=rand(20,50);p.titles??=[];p.done??=[];p.off??=Math.random()*2-1;
+ p.hometown??=pick(PROFILE.towns);p.family??=pick(PROFILE.family);p.background??=pick(PROFILE.backgrounds);
+ p.goal??=pick(PROFILE.goals);p.hobby??=pick(PROFILE.hobbies);p.opening??=pick(PROFILE.openings);
+ p.joinedWeek??=S?.week||1;p.bioVersion??=1;p.bestGame??=null;
+ return p
+}
+function player(){const used=S.roster.concat(S.candidates).map(p=>p.name),free=NAMES.filter(n=>!used.includes(n));
+ return extend({id:Date.now()+Math.random(),name:pick(free.length?free:NAMES),age:rand(10,24),rating:rand(850,1300+S.owner.recruiting*5),potential:rand(10,100),condition:rand(75,100),personality:pick(Object.keys(PERS)),salary:rand(180,550)*1000,wins:0,losses:0})}
+function market(){S.candidates=[];for(let i=0;i<4;i++)S.candidates.push(player())}
+function load(){let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ S=Object.assign({week:1,season:1,money:20000000,rep:10,selected:null,roster:[],candidates:[],owner:{analysis:25,condition:25,teaching:25,chess:35,management:25,recruiting:25},news:['아카데미를 열었어. 첫 선수를 영입해 보자.'],matches:[],event:null},d||{});
+ S.ap=Math.min(S.ap??1,1);S.rivals??=RIVALS.map(x=>({n:x[0],pw:x[1],d:x[2]}));S.ach??={};S.cupNames??=newNames();S.world??=Array.from({length:6},headline);S.roster.forEach(extend);S.candidates.forEach(extend);if(!S.candidates.length)market();render()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(timer);timer=setTimeout(()=>e.hidden=true,2600)}
+function log(t){S.news.unshift(`[${S.season}시즌 ${S.week}주] ${t}`);S.news.length=Math.min(S.news.length,30)}
+function done(t){if(t){log(t);toast(t)}check();save();render()}
+function spend(cost=0){if(S.ap<1){toast('행동력이 없어. 다음 주로 넘어가자.');return false}if(S.money<cost){toast('자금이 부족해.');return false}S.ap--;S.money-=cost;return true}
+const find=id=>S.roster.concat(S.candidates).find(p=>p.id===id);
+function sel(id){S.selected=S.selected===id?null:id;render()}
+function guess(p){const e=Math.max(2,Math.round(30-S.owner.analysis/3.5));return `약 ${Math.max(0,Math.min(100,Math.round(p.potential+p.off*e)))} (오차 ±${e})`}
+function train(id,k){const p=find(id);if(k!=='rest'&&p.condition<30)return toast('너무 지쳤어. 먼저 휴식시켜.');if(!spend())return;
+ if(k==='rest'){const v=20+Math.floor(S.owner.condition/4);p.condition=Math.min(100,p.condition+v);grow('condition',1);return done(`${p.name} 휴식, 체력 회복`)}
+ let m=(3+p.potential/15+S.owner.teaching/20)*(p.age<18?1.2:1);
+ if(p.personality==='성실함')m*=1.2;if(p.personality==='자유분방함')m*=rand(5,18)/10;if(p.personality==='분석적'&&k==='cal')m*=1.4;if(k==='tac')m+=S.owner.chess/30;
+ const cap=50+Math.round(p.potential/2),before=p[k],full=before>=cap;p[k]=Math.max(before,Math.min(cap,before+Math.round(m)));
+ const up=k==='sta'?0:Math.round(m*(full?1:2.5));p.rating+=up;p.condition=Math.max(10,p.condition-Math.round(16-p.sta/10));grow(k==='tac'?'chess':'teaching',1);
+ done(`${p.name} ${{tac:'전술',cal:'계산',sta:'지구력'}[k]} +${p[k]-before}${up?`, 레이팅 +${up}`:''}${full?' (성장 한계에 가까워)':''}`)}
+
+const OPENING_MOVES=[
+ ['e2','e4'],['e7','e5'],['g1','f3'],['b8','c6'],['f1','b5'],['a7','a6'],
+ ['b5','a4'],['g8','f6'],['e1','g1'],['f8','e7'],['f1','e1'],['b7','b5'],
+ ['a4','b3'],['d7','d6'],['c2','c3'],['e8','g8'],['h2','h3']
+];
+const GLYPH={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+function evalBoard(b){const V={p:1,n:3.2,b:3.3,r:5,q:9,k:0};let s=0;b.forEach((row,y)=>row.forEach((v,x)=>{if(!v)return;const w=v.c==='w',home=w?7:0;let e=V[v.t];if(v.t==='p'){if((y===3||y===4)&&(x===3||x===4))e+=.3;else if(x>1&&x<5&&y!==(w?6:1))e+=.1}if((v.t==='n'||v.t==='b')&&y!==home)e+=.25;if(v.t==='k'&&y===home&&(x===6||x===2))e+=.4;if(v.t==='r'&&y===home&&(x===3||x===4))e+=.1;s+=w?e:-e}));return Math.round(s*10)/10||0}
+function initialBoard(){const b=Array.from({length:8},()=>Array(8).fill(null));const back='rnbqkbnr';for(let x=0;x<8;x++){b[0][x]={c:'b',t:back[x]};b[1][x]={c:'b',t:'p'};b[6][x]={c:'w',t:'p'};b[7][x]={c:'w',t:back[x]}}return b}
+function coord(q){return [8-Number(q[1]),q.charCodeAt(0)-97]}
+function boardAt(n){const b=initialBoard();for(let i=0;i<n;i++){const [a,z]=OPENING_MOVES[i], [y1,x1]=coord(a),[y2,x2]=coord(z);const piece=b[y1][x1];if(piece){b[y2][x2]=piece;b[y1][x1]=null;if(a==='e1'&&z==='g1'){b[7][5]=b[7][7];b[7][7]=null}if(a==='e8'&&z==='g8'){b[0][5]=b[0][7];b[0][7]=null}}}return b}
+let replayId=null,replayStep=0;
+let sf=null,sfBusy=-1,sfScore=null,sfFail=false;
+function engineFail(){sfFail=true;sf=null;if(replayId!==null)renderReplay()}
+function startEngine(){if(sf||sfFail)return;try{sf=new Worker(URL.createObjectURL(new Blob(["importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js')"],{type:'text/javascript'})));
+ sf.onerror=e=>{e.preventDefault();engineFail()};
+ sf.onmessage=e=>{const t=String(e.data),m=t.match(/score (cp|mate) (-?\d+)/);if(m)sfScore=[m[1],+m[2]];if(!t.startsWith('bestmove'))return;const n=sfBusy;if(sfScore)sfGame.ev[n]={t:sfScore[0],v:sfScore[1]*(n%2?-1:1)};sfBusy=-1;if(replayId!==null&&n===replayStep)renderReplay();nextEval()};nextEval()}catch(e){engineFail()}}
+function nextEval(){if(!sf||sfBusy>=0||!G)return;let n=replayStep;if(G.ev[n]){n=0;while(G.ev[n])n++}if(n>G.moves.length)return;sfGame=G;sfBusy=n;sfScore=null;sf.postMessage('position startpos'+(n?' moves '+G.moves.slice(0,n).join(' '):''));sf.postMessage('go movetime 500')}
+function evalView(b){const e=G.ev[replayStep],bar=v=>Math.max(5,Math.min(95,50+v*20)),num=v=>(v>0?'+':'')+v.toFixed(1);if(e)return e.t==='mate'?['M'+Math.abs(e.v),e.v>0?100:0]:[num(e.v/100),bar(e.v/100)];if(sfFail){const v=evalBoard(b);return [num(v),bar(v)]}return ['…',50]}
+let replayTimer=null;let pendingReview=null;
+function applyReview(id,k){const p=find(id);if(!p||!pendingReview||pendingReview.id!==id)return;const cap=50+Math.round(p.potential/2),before=p[k];p[k]=Math.min(cap,p[k]+3);const gain=p[k]-before;p.rating+=gain*2;pendingReview=null;save();render();closeReplay();toast(`${p.name} 복기 완료! ${({tac:'전술',cal:'계산',sta:'지구력'})[k]} +${gain}, 레이팅 +${gain*2}`)}
+let G=null,sfGame=null,maiaLib=null,maiaPct=0;
+const snap=c=>c.board().map(r=>r.map(v=>v&&{c:v.color,t:v.type}));
+function loadMaia(){return maiaLib??=(async()=>{const [{Chess},{Maia3}]=await Promise.all([import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm'),import('https://esm.sh/maia3-js@0.2.0/web?external=onnxruntime-web')]);
+ const maia=new Maia3({variant:'5m',url:'https://huggingface.co/cemoss17/maia3-onnx/resolve/main/maia3_5m.onnx',onProgress:(a,b)=>{const v=b?Math.round(a/b*100):0;if(v!==maiaPct){maiaPct=v;renderReplay()}}});await maia.load();return {Chess,maia}})().catch(e=>{maiaLib=null;throw e})}
+async function showBest(id){const p=find(id),g=p?.bestGame;if(!g)return;const me=G={moves:[],boards:[initialBoard()],ev:{},end:'',err:'',ready:false};replayId=id;replayStep=0;renderReplay();startEngine();nextEval();
+ try{const {Chess,maia}=await loadMaia();if(G!==me)return;me.ready=true;renderReplay();const c=new Chess(),old=g.moves;
+  while(G===me&&!c.isGameOver()&&me.moves.length<(old?old.length:200)){const w=c.turn()==='w',t0=Date.now();
+   const m=old?old[me.moves.length]:(await maia.predict({fen:c.fen(),selfElo:w?p.rating:g.opp,oppoElo:w?g.opp:p.rating,temperature:.8,topP:.95,topK:1})).bestMove;
+   await new Promise(r=>setTimeout(r,Math.max(0,900-(Date.now()-t0))));if(G!==me)return;
+   c.move({from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]});me.moves.push(m);me.boards.push(snap(c));replayStep=me.moves.length;renderReplay();nextEval()}
+  if(G!==me)return;me.end=c.isCheckmate()?(c.turn()==='b'?`${p.name}(백) 체크메이트 승`:'상대(흑) 체크메이트 승'):c.isGameOver()?'무승부':'수 제한으로 종료';if(!old){g.moves=me.moves;save()}renderReplay()}
+ catch(e){if(G===me){me.err=String(e.message||e);renderReplay()}}}
+function renderReplay(){const p=find(replayId),g=p?.bestGame;if(!g||!G)return;const b=G.boards[replayStep],last=G.moves[replayStep-1];
+ const squares=b.flatMap((row,y)=>row.map((v,x)=>{const z=last&&coord(last.slice(2,4));return `<div class="sq ${(x+y)%2?'d':'l'} ${z&&z[0]===y&&z[1]===x?'last':''}">${v?`<span class="piece ${v.c}">${GLYPH[v.t]}\uFE0E</span>`:''}</div>`})).join('');
+ const status=G.err?`마야를 불러오지 못했어: ${G.err}`:G.end?`마야 대국 결과: ${G.end}`:G.ready?`마야가 두는 중, ${Math.ceil(replayStep/2)}수`:`마야 모델 불러오는 중 ${maiaPct}% (처음엔 약 20MB)`;
+ let modal=document.getElementById('replayModal');if(!modal){modal=document.createElement('div');modal.id='replayModal';modal.className='replay-modal';document.body.appendChild(modal)}
+ const ev=evalView(b);
+ modal.innerHTML=`<div class="replay-panel"><div class="row" style="justify-content:space-between"><h2>♟ ${p.name}의 대표 경기</h2><button onclick="closeReplay()">닫기 ✕</button></div><div class="sub">${g.event} ${g.round}라운드, 백 ${p.name} ${p.rating} / 흑 상대 ${g.opp}</div><div class="board-wrap"><div class="eval"><span>${ev[0]}</span><div class="evalbar"><i style="height:${ev[1]}%"></i></div></div><div class="replay-board">${squares}</div></div><div style="text-align:center;font-weight:700">${status}</div><div class="sub" style="text-align:center;font-size:11px">${sfFail?'간이 평가치':'Stockfish 10 평가치'} (+는 백, -는 흑 우세)</div><div class="sub">${G.moves.map((m,i)=>`${i%2?'':i/2+1+'. '}${m}`).join(' ')}</div>${(G.end||G.err)&&pendingReview?.id===p.id?`<div class="box sel"><h3>경기 복기</h3><p class="sub">집중해서 훈련할 능력치를 선택해.</p><div class="row">${btn('전술 복기 +3',`applyReview(${p.id},'tac')`,'g')}${btn('계산 복기 +3',`applyReview(${p.id},'cal')`,'g')}${btn('지구력 복기 +3',`applyReview(${p.id},'sta')`,'g')}</div></div>`:''}</div>`}
+function closeReplay(){G=null;document.getElementById('replayModal')?.remove();replayId=null}
+function game(p,opp,bonus=0){const str=strength(p,bonus),e=1/(1+10**((opp-str)/400)),r=Math.random(),s=r<e-.1?1:r<e+.1?.5:0;
+ p.rating=Math.max(500,Math.round(p.rating+20*(s-e)));if(s===1)p.wins++;if(s===0)p.losses++;return s}
+function cup(id,i){const p=find(id),c=CUPS[i],hp=cost(p,c);if(p.rating<c.min)return toast('레이팅이 부족해.');if(p.done.includes(i))return toast('이번 주에 이미 나간 대회야.');if(p.condition<hp)return toast('선수 체력이 부족해.');if(S.money<c.fee)return toast('자금이 부족해.');
+ S.money-=c.fee;const before=p.rating,lines=[];let pts=0;for(let r=1;r<=c.r;r++){const opp=rand(c.lo,c.hi),g=game(p,opp,bonus(p,c));pts+=g;const rival=pick(S.rivals).n;lines.push(`${r}라운드, ${rival} 선수(${opp}점): <b>${g===1?'승':g?'무':'패'}</b>`);const quality=(g===1?1000:g===.5?350:0)+opp-p.rating*.25;if(!p.bestGame||quality>p.bestGame.quality)p.bestGame={event:S.cupNames[i],result:g===1?'승리':g===.5?'무승부':'패배',opp,round:r,rival,quality,moves:OPENING_MOVES.length}}
+ p.done.push(i);p.condition-=hp;let res='탈락';if(pts>=c.r*.8){res='우승';S.money+=c.prize;S.rep+=c.up;p.titles.push(c.n)}else if(pts>=c.r*.6){res='입상';S.money+=c.prize*.3;S.rep+=Math.ceil(c.up/3)}
+ const t=`${p.name} ${S.cupNames[i]} ${res} (${c.r}전 ${pts}점, 레이팅 ${before}→${p.rating})`;S.last={t,lines};S.matches.unshift(t);if(res!=='탈락')S.world.unshift('속보: 우리 아카데미 '+t);done(t);scrollTo(0,0);pendingReview={id,event:S.cupNames[i]};showBest(id)}
+function cupPage(){if(!S.roster.length)return '<div class="box">먼저 선수를 영입해.</div>';const p=S.roster.find(x=>x.id===S.selected)||S.roster[0],L=S.last;
+ return `<div class="row">${S.roster.map(x=>btn(`${x.name} 체력 ${x.condition}`,`S.selected=${x.id};render()`,x===p?'':'s')).join('')}</div>`+(L?`<div class="box sel"><h2>${L.t}</h2><div class="sub">${L.lines.join('<br>')}</div></div>`:'')+CUPS.map((c,i)=>{const d=strength(p,bonus(p,c))-(c.lo+c.hi)/2,no=p.rating<c.min;return `<div class="box"><b>${S.cupNames[i]}</b><div class="sub">${c.n} 등급, 출전 조건 ${c.min?`레이팅 ${c.min} 이상`:'없음'}<br>${c.r}라운드, 상대 ${c.lo}~${c.hi}점${c.s?`, ${c.s==='cal'?'계산':'전술'}이 중요`:''}<br>참가비 ${man(c.fee)} 원, 우승 상금 ${man(c.prize)} 원, 명성 +${c.up}<br>예상: ${d>100?'유리':d>-100?'해볼 만함':'어려움'}</div>${btn(no?`레이팅 ${c.min} 필요`:p.done.includes(i)?'이번 주 출전 완료':`출전 (체력 -${cost(p,c)})`,`cup(${p.id},${i})`,'',no||p.done.includes(i))}</div>`}).join('')}
+function recruit(id){const p=find(id);if(S.roster.length>=5)return toast('정원이 가득 찼어.');if(S.money<signFee())return toast('계약금이 부족해.');S.money-=signFee();S.candidates=S.candidates.filter(x=>x!==p);S.roster.push(p);S.rep+=2;S.selected=p.id;done(`${p.name} 영입 완료`)}
+function confirmTap(k,fn){if(armed!==k){armed=k;render();return}armed='';fn()}
+function release(id){confirmTap('r'+id,()=>{const p=find(id);S.roster=S.roster.filter(x=>x!==p);if(S.event&&S.event.id===id)S.event=null;done(`${p.name} 방출`)})}
+function reset(){confirmTap('reset',()=>{try{localStorage.removeItem(KEY)}catch(e){}load()})}
+function refresh(){if(!spend())return;market();grow('recruiting',1);done('새 후보를 찾아왔어.')}
+function grow(k,base){const v=S.owner[k];S.owner[k]=Math.min(100,v+Math.max(1,Math.round(base*(1-v/100)*3)))}
+function study(k){if(S.owner[k]>=100||!spend())return;grow(k,2);done(`${SKILL[k][0]} 능력 성장`)}
+const EVENTS={
+ slump:{t:n=>`${n} 선수가 슬럼프에 빠졌어.`,a:[['휴가 주기',p=>{p.condition=100;p.rating-=15;return '푹 쉬고 돌아왔어. 레이팅 -15'}],['특훈 강행',p=>{if(Math.random()<.5){p.rating+=60;return '벽을 넘었어! 레이팅 +60'}p.condition=20;p.rating-=30;return '역효과였어. 체력 급락, 레이팅 -30'}]]},
+ scout:{t:n=>`해외 클럽이 ${n} 선수를 원해. 이적료 800만 원 제안.`,a:[['보내기',p=>{S.money+=8000000;S.roster=S.roster.filter(x=>x!==p);return '이적료를 받았어.'}],['붙잡기',p=>{p.salary+=100000;return '남기로 했어. 주급 +10만'}]]},
+ ad:{t:n=>`기업이 ${n} 선수의 광고 촬영을 제안했어.`,a:[['수락',p=>{S.money+=2000000;p.condition=Math.max(10,p.condition-35);return '200만 원을 벌었지만 지쳤어.'}],['거절',p=>{p.condition=Math.min(100,p.condition+10);return '훈련에 집중하기로 했어.'}]]},
+ rival:{t:n=>`라이벌 아카데미가 ${n} 선수에게 도전장을 보냈어.`,a:[['받아들이기',p=>{if(game(p,p.rating+rand(-150,150))===1){S.rep+=6;return '승리! 명성 +6'}S.rep=Math.max(0,S.rep-3);return '이기지 못했어. 명성 -3'}],['무시하기',()=>'조용히 넘어갔어.']]}};
+function choose(i){const e=S.event,p=find(e.id);S.event=null;done(EVENTS[e.type].a[i][1](p))}
+function advance(){if(S.event)return toast('먼저 이벤트를 선택해.');const tuition=income(),bill=upkeep();if(S.roster.length&&S.money+tuition<bill)return toast('지출할 돈이 부족해. 선수를 방출하거나 대회 상금을 노려.');
+ S.prevRank=myRank();S.rivals.forEach(r=>r.pw+=rand(-8,18));S.world.unshift(headline(),headline());S.world.length=Math.min(S.world.length,12);const x=Math.random()<.25?pick([['체스판·시계 교체',200000],['시설 수리',500000],['분석 프로그램 갱신',300000],['학부모 간담회',150000]]):null;if(x)log(`추가 지출: ${x[0]} ${man(x[1])} 원`);S.money=Math.max(0,S.money+tuition-bill-(x?x[1]:0));
+ S.cupNames=newNames();S.roster.forEach(p=>{p.done=[];p.condition=Math.min(100,p.condition+rand(20,30));const s=game(p,p.rating+rand(-150,150));S.matches.unshift(`${p.name} 연습 경기 ${s===1?'승':s?'무':'패'}`)});
+ S.matches.length=Math.min(S.matches.length,35);S.ap=maxAp();armed='';
+ if(++S.week>12){S.week=1;S.season++;S.roster.forEach(p=>p.age++);const bonus=S.rep*50000;S.money+=bonus;log(`새 시즌! 후원금 ${man(bonus)} 원`)}
+ if(S.week%3===1)market();
+ if(!S.roster.length&&S.money<1000000){S.money+=3000000;log('재기 지원금 300만 원을 받았어.')}
+ if(S.roster.length&&Math.random()<.35)S.event={type:pick(Object.keys(EVENTS)),id:pick(S.roster).id};
+ done(`수강료 +${man(tuition)} 원, 지출 -${man(bill+(x?x[1]:0))} 원${x?` (${x[0]} 포함)`:''}`)}
+const bar=(n,v)=>`<div class="sub">${n} ${v}</div><div class="bar"><i style="width:${v}%"></i></div>`;
+const btn=(t,f,c='s',off)=>`<button class="${c}" onclick="${f}" ${off?'disabled':''}>${t}</button>`;
+function card(p){const open=S.selected===p.id,id=p.id;return `<div class="box ${open?'sel':''}"><button class="head" onclick="sel(${id})"><b>${p.name}</b> ${p.rating}점 ${p.titles.length?'🏆'+p.titles.length:''}<div class="sub">${p.age}세, ${p.personality}, 체력 ${p.condition} ${open?'▲':'▼'}</div></button>${open?`
+ <div class="sub">${PERS[p.personality]}<br>잠재력 ${guess(p)}, 주급 ${man(p.salary)} 원, ${p.wins}승 ${p.losses}패</div>
+ <div class="box" style="background:var(--soft);margin:8px 0"><b>선수 이야기</b><div class="sub">📍 ${p.hometown} 출신 · 좋아하는 오프닝: ${p.opening}<br>🎯 목표: ${p.goal}<br>⭐ 취미: ${p.hobby}<br>📖 ${p.family}<br>${p.background}</div><div class="sub">아카데미 합류: ${p.joinedWeek}주차 · 우승 경력 ${p.titles.length}회</div></div>
+ ${bar('전술',p.tac)+bar('계산',p.cal)+bar('지구력',p.sta)}
+ <div class="row">${btn('전술 훈련',`train(${id},'tac')`)}${btn('계산 훈련',`train(${id},'cal')`)}${btn('지구력 훈련',`train(${id},'sta')`)}${btn('휴식',`train(${id},'rest')`)}</div>
+ <div class="row">${btn('대회 고르러 가기',"go('cup')",'g')}${p.bestGame?btn('♟ 대표 경기 다시 보기',`showBest(${id})`,'s'):''}</div>
+ <div class="row">${btn(armed==='r'+id?'한 번 더 누르면 방출':'방출',`release(${id})`,'r')}</div>`:''}</div>`}
+function render(){
+ $('stats').innerHTML=[['자금',man(S.money)],['명성',S.rep],['행동력',`${S.ap}/${maxAp()}`],[`${S.season}시즌`,`${S.week}주차`]].map(x=>`<div class="box">${x[0]}<b>${x[1]}</b></div>`).join('');
+ const e=S.event;$('event').hidden=!e||tab==='dash';$('next').parentElement.hidden=tab==='dash';if(e)$('event').innerHTML=`<h2>${EVENTS[e.type].t(find(e.id).name)}</h2><div class="row">${EVENTS[e.type].a.map((a,i)=>btn(a[0],`choose(${i})`,'g')).join('')}</div>`;
+ const out=tab!=='dash';document.body.classList.toggle('work',out);$('nav').hidden=!out;
+ $('title').innerHTML=out?btn('← 홈',"go('dash')")+'아카데미 관리실':'♟ 체스 아카데미 매니저';
+ $('nav').innerHTML=Object.keys(TABS).filter(k=>k!=='dash').map(k=>btn(TABS[k],`go('${k}')`,tab===k?'':'s')).join('');
+ let h='';
+ if(tab==='home')h=`<div class="sub">선수 ${S.roster.length}/5, 주간 지출 ${man(upkeep())} 원. 선수를 누르면 능력치와 개인 프로필, 목표와 성장 배경을 볼 수 있어.</div>`+(S.roster.map(card).join('')||'<div class="box">아직 선수가 없어. 영입 탭에서 첫 선수를 데려오자.</div>');
+ if(tab==='recruit')h=`<div class="row">${btn('새 후보 찾기 (행동력 1)','refresh()')}</div>`+S.candidates.map(p=>`<div class="box"><b>${p.name}</b> ${p.rating}점<div class="sub">${p.age}세, ${p.personality} (${PERS[p.personality]})<br>주급 ${man(p.salary)} 원, 잠재력 ${guess(p)}</div><div class="sub">📍 ${p.hometown} 출신 · ${p.opening} 선호<br>🎯 목표: ${p.goal}<br>📖 ${p.family}</div><div class="row">${btn(`영입 (계약금 ${man(signFee())})`,`recruit(${p.id})`,'',S.roster.length>=5)}</div></div>`).join('');
+ if(tab==='owner')h=Object.keys(SKILL).map(k=>`<div class="box">${bar(SKILL[k][0],S.owner[k])}<div class="sub">${SKILL[k][1]}</div>${btn('연마하기 (행동력 1)',`study('${k}')`,'s',S.owner[k]>=100)}</div>`).join('');
+ if(tab==='log')h=`<div class="box"><h2>아카데미 소식</h2><div class="sub">${S.news.join('<br>')}</div></div><div class="box"><h2>경기 기록</h2><div class="sub">${S.matches.join('<br>')||'아직 경기가 없어.'}</div></div>${btn(armed==='reset'?'한 번 더 누르면 초기화':'처음부터 다시 하기','reset()','r')}`;
+ if(tab==='dash')h=dash();if(tab==='cup')h=cupPage();
+ $('page').innerHTML=h}
+function headline(){const a=pick(S.rivals).n,b=pick(S.rivals.filter(r=>r.n!==a)).n,who=pick(NAMES.filter(n=>!S.roster.some(p=>p.name===n))),op=pick(['시칠리안 디펜스','퀸즈 갬빗','루이 로페스','킹스 인디언 디펜스','카로칸 디펜스']),w=rand(3,5);
+ return pick([`${a}, ${b}와의 교류전에서 ${w}-${5-w} 승리`,`${a} ${who}, ${rand(19,34)}수 만에 체크메이트`,`${a} ${who}, 퀸 희생 콤비네이션으로 화제`,`${a} ${who}, 룩 엔드게임에서 대역전승`,`${a} ${who}, 블리츠 ${rand(5,9)}연승 행진`,`${a}, ${op} 집중 연구반 개설`,`오프닝 분석: ${op}, 다시 유행하나`,`${b} ${who}, 이긴 판을 시간패로 놓쳐`])}
+function ledger(){const line=(n,v)=>`<div class="rk"><span>${n}</span><em>${v<0?'-':'+'}${man(Math.abs(v))} 원</em></div>`;return `<div class="box"><h2>주간 가계부</h2>${line('수강료',income())+costs().filter(c=>c[1]).map(c=>line(c[0],-c[1])).join('')+line('<b>매주 합계</b>',income()-upkeep())}<div class="sub" style="font-size:11px">가끔 장비 교체나 시설 수리비가 추가로 나가.</div></div>`}
+function go(t){tab=t;location.hash=t;render();scrollTo(0,0)}
+onhashchange=()=>{const h=location.hash.slice(1)||'dash';if(TABS[h]&&h!==tab){tab=h;render();scrollTo(0,0)}};
+load();onhashchange();
+</script>
+</body>
+</html>
